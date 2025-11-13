@@ -1,0 +1,174 @@
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.util.ArrayList;
+
+public class MovieClient extends JFrame {
+
+    private DefaultListModel<String> movieListModel;
+    private JList<String> movieList;
+    private JTextArea movieDetails;
+    private JTextArea reviewArea;
+    private JTextField ratingField;
+    private JButton playButton, reviewButton;
+
+    private ArrayList<Movie> movies;
+
+    // Inner class to represent a Movie
+    class Movie {
+        String title, description;
+        double rating;
+        int totalRatings, ratingCount;
+
+        Movie(String title, String description) {
+            this.title = title;
+            this.description = description;
+            this.rating = 0.0;
+            this.totalRatings = 0;
+            this.ratingCount = 0;
+        }
+
+        void addRating(int stars) {
+            totalRatings += stars;
+            ratingCount++;
+            rating = (double) totalRatings / ratingCount;
+        }
+
+        @Override
+        public String toString() {
+            return title + " (★ " + String.format("%.1f", rating) + ")";
+        }
+    }
+
+    // Constructor
+    public MovieClient() {
+        setTitle("🎥 Movie Client App");
+        setSize(700, 500);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLayout(new BorderLayout(10, 10));
+
+        movies = new ArrayList<>();
+        populateMovies();
+
+        // Left: Movie list
+        movieListModel = new DefaultListModel<>();
+        for (Movie m : movies) {
+            movieListModel.addElement(m.toString());
+        }
+
+        movieList = new JList<>(movieListModel);
+        movieList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        movieList.addListSelectionListener(e -> showMovieDetails());
+
+        JScrollPane listScroll = new JScrollPane(movieList);
+        listScroll.setBorder(BorderFactory.createTitledBorder("Available Movies"));
+        add(listScroll, BorderLayout.WEST);
+
+        // Center: Movie details
+        movieDetails = new JTextArea();
+        movieDetails.setEditable(false);
+        movieDetails.setLineWrap(true);
+        movieDetails.setWrapStyleWord(true);
+        JScrollPane detailsScroll = new JScrollPane(movieDetails);
+        detailsScroll.setBorder(BorderFactory.createTitledBorder("Movie Details"));
+        add(detailsScroll, BorderLayout.CENTER);
+
+        // Bottom: Review panel
+        JPanel bottomPanel = new JPanel(new GridLayout(3, 1));
+        bottomPanel.setBorder(BorderFactory.createTitledBorder("Review / Rating"));
+
+        reviewArea = new JTextArea(3, 20);
+        ratingField = new JTextField();
+
+        bottomPanel.add(new JLabel("Write your review:"));
+        bottomPanel.add(new JScrollPane(reviewArea));
+        bottomPanel.add(new JLabel("Rating (1–5):"));
+        bottomPanel.add(ratingField);
+
+        // Buttons
+        playButton = new JButton("▶ Play Movie");
+        reviewButton = new JButton("💬 Submit Review");
+
+        playButton.addActionListener(e -> playMovie());
+        reviewButton.addActionListener(e -> submitReview());
+
+        JPanel buttonPanel = new JPanel();
+        buttonPanel.add(playButton);
+        buttonPanel.add(reviewButton);
+
+        add(bottomPanel, BorderLayout.SOUTH);
+        add(buttonPanel, BorderLayout.NORTH);
+
+        setVisible(true);
+    }
+
+    // Add some movies
+    private void populateMovies() {
+        movies.add(new Movie("Inception", "A thief who steals corporate secrets through dream-sharing technology."));
+        movies.add(new Movie("Interstellar", "A team travels through a wormhole in space to ensure humanity's survival."));
+        movies.add(new Movie("Avengers: Endgame", "Superheroes unite to reverse the damage caused by Thanos."));
+        movies.add(new Movie("The Dark Knight", "Batman faces off against the Joker in Gotham City."));
+    }
+
+    // Show movie details when selected
+    private void showMovieDetails() {
+        int index = movieList.getSelectedIndex();
+        if (index != -1) {
+            Movie selected = movies.get(index);
+            movieDetails.setText("🎬 Title: " + selected.title + "\n\n" +
+                                 "📖 Description:\n" + selected.description + "\n\n" +
+                                 "⭐ Average Rating: " + String.format("%.1f", selected.rating));
+        }
+    }
+
+    // Simulate playing movie
+    private void playMovie() {
+        int index = movieList.getSelectedIndex();
+        if (index == -1) {
+            JOptionPane.showMessageDialog(this, "Please select a movie to play.");
+            return;
+        }
+        Movie selected = movies.get(index);
+        JOptionPane.showMessageDialog(this, "Now playing: " + selected.title + " 🎬");
+    }
+
+    // Submit review and rating
+    private void submitReview() {
+        int index = movieList.getSelectedIndex();
+        if (index == -1) {
+            JOptionPane.showMessageDialog(this, "Please select a movie to review.");
+            return;
+        }
+
+        String review = reviewArea.getText().trim();
+        String ratingText = ratingField.getText().trim();
+
+        if (review.isEmpty() || ratingText.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Please enter both review and rating.");
+            return;
+        }
+
+        try {
+            int stars = Integer.parseInt(ratingText);
+            if (stars < 1 || stars > 5) throw new NumberFormatException();
+
+            Movie selected = movies.get(index);
+            selected.addRating(stars);
+
+            JOptionPane.showMessageDialog(this, "Review submitted! Thank you 😊");
+            movieListModel.set(index, selected.toString());
+            showMovieDetails();
+
+            reviewArea.setText("");
+            ratingField.setText("");
+
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "Please enter a valid rating between 1 and 5.");
+        }
+    }
+
+    // Main method
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> new MovieClient());
+    }
+}
